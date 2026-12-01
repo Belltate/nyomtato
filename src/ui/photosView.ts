@@ -4,6 +4,7 @@ import { loadImageFile, type LoadedImage } from '../image/load';
 import { newId, planJob, type PrintJob } from '../job';
 import { loadSettings, saveSettings } from '../settings';
 import { errorMessage, h, pickFiles, select, toast } from './dom';
+import { openCropEditor } from './cropEditor';
 import { openPreview } from './preview';
 
 interface PhotoEntry {
@@ -43,6 +44,13 @@ export function createPhotosView(): HTMLElement {
     if (slotCount(paperId, layoutId, borderless) === 0) layoutId = 'grid1';
   }
 
+  /** In the 3.5×4.5 ID-photo layout every photo fills all slots, so copies follow the slot count. */
+  function syncCopiesToLayout() {
+    if (layoutId !== 'id35x45') return;
+    const n = slotCount(paperId, layoutId, borderless);
+    for (const p of photos) p.copies = n;
+  }
+
   function currentJob(): PrintJob {
     return {
       title: 'fotok',
@@ -65,6 +73,7 @@ export function createPhotosView(): HTMLElement {
       (v) => {
         paperId = v;
         ensureLayoutFits();
+        syncCopiesToLayout();
         persist();
         render();
       },
@@ -74,10 +83,7 @@ export function createPhotosView(): HTMLElement {
       layoutId,
       (v) => {
         layoutId = v;
-        if (v === 'id35x45') {
-          const n = slotCount(paperId, v, borderless);
-          for (const p of photos) p.copies = n;
-        }
+        syncCopiesToLayout();
         persist();
         render();
       },
@@ -88,6 +94,7 @@ export function createPhotosView(): HTMLElement {
       onchange: () => {
         borderless = borderlessBox.checked;
         ensureLayoutFits();
+        syncCopiesToLayout();
         persist();
         render();
       },
@@ -138,6 +145,7 @@ export function createPhotosView(): HTMLElement {
             h(
               'div',
               { class: 'row' },
+              h('button', { class: 'small', onclick: () => void editPhoto(p) }, '✂️ Vágás, forgatás'),
               h('button', { class: 'small danger', onclick: () => removePhoto(p) }, '🗑️ Törlés'),
             ),
           ),
@@ -165,6 +173,15 @@ export function createPhotosView(): HTMLElement {
   function removePhoto(p: PhotoEntry) {
     URL.revokeObjectURL(p.url);
     photos.splice(photos.indexOf(p), 1);
+    render();
+  }
+
+  async function editPhoto(p: PhotoEntry) {
+    const edited = await openCropEditor(p.image);
+    if (!edited || edited === p.image) return;
+    URL.revokeObjectURL(p.url);
+    p.image = edited;
+    p.url = URL.createObjectURL(edited.blob);
     render();
   }
 
@@ -197,6 +214,7 @@ export function createPhotosView(): HTMLElement {
     }
   }
 
+  ensureLayoutFits();
   render();
   return root;
 }
