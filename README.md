@@ -8,6 +8,14 @@ Nincs reklám, nincs regisztráció és nincs követés. A képek és a dokument
 
 ## Funkciók
 
+### 🖨️ Nyomtató kiválasztása
+- Indításkor először a nyomtatót kell kiválasztani, csak utána érhetők el a nyomtatási funkciók
+- A saját nyomtatóidat név szerint veszed fel (pl. „Nappali HP”), úgy, ahogy a telefon nyomtatási ablakában látod
+- Az app megjegyzi a választást, és fent a „Csere” gombbal bármikor válthatsz
+- Nyomtatás előtt az előnézet emlékeztet, melyik nyomtatót válaszd a nyomtatási ablakban
+
+> Egy weboldal biztonsági okból nem tudja magától megkeresni a wifis nyomtatókat, ezért kell a nevüket egyszer felvenni. A lista csak a te telefonodon tárolódik.
+
 ### 📷 Fotók
 - Több fotó kiválasztása egyszerre a galériából
 - Papírméret: A4, A5 vagy 10×15 cm-es fotópapír

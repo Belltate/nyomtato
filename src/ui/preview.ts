@@ -3,6 +3,7 @@ import { PRINT_DPI, planJob, type PrintJob, type ResolvedImage } from '../job';
 import { buildPdf } from '../output/pdfExport';
 import { buildSheet, clearPrint, preparePrint } from '../output/printDom';
 import { pdfFileName, sharePdf } from '../output/share';
+import { getSelectedPrinter } from '../printers';
 import { CancelledError, releaseImages, resolveImages } from '../resolve';
 import { errorMessage, h, isStandalone, toast } from './dom';
 
@@ -31,10 +32,14 @@ export async function openPreview(job: PrintJob): Promise<void> {
   const printBtn = h('button', { class: 'primary', disabled: true }, '🖨️ Nyomtatás');
   const shareBtn = h('button', { disabled: true }, SHARE_LABEL);
   const closeBtn = h('button', { class: 'ghost' }, '✕ Vissza');
+  const printer = getSelectedPrinter();
   const overlay = h(
     'div',
     { class: 'overlay' },
     h('div', { class: 'overlay-bar' }, closeBtn, h('span', { class: 'grow' }, `Előnézet – ${plans.length} lap`)),
+    printer
+      ? h('p', { class: 'printer-tip' }, 'A nyomtatási ablakban ezt a nyomtatót válaszd: ', h('strong', {}, printer.name))
+      : null,
     body,
     isStandalone()
       ? h('p', { class: 'tip' }, 'Ha a Nyomtatás gomb nem nyit ablakot, koppints a „PDF / Megosztás” gombra, és ott válaszd a Nyomtatást.')

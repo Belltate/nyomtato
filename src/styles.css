@@ -36,6 +36,20 @@ html, body {
 #app { min-height: 100dvh; display: flex; flex-direction: column; }
 .topbar { padding: calc(env(safe-area-inset-top) + 12px) 16px 8px; }
 .topbar h1 { margin: 0; font-size: 22px; }
+.topbar { display: flex; align-items: center; gap: 8px; }
+.topbar h1 { flex: 1; }
+.current-printer { display: flex; align-items: center; gap: 6px; max-width: 60%; padding: 6px 10px; min-height: 36px; font-size: 14px; }
+.current-printer[hidden] { display: none; }
+.current-printer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.picker { padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); }
+.picker h2 { margin: 0; font-size: 20px; }
+.printer-row { display: flex; align-items: center; gap: 4px; padding: 4px; }
+.printer-row.selected { border-color: var(--primary); }
+.printer-choose { flex: 1; display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: none; padding: 12px 10px; }
+.printer-icon { font-size: 22px; }
+.printer-name { font-weight: 600; overflow-wrap: anywhere; }
+.printer-tip { margin: 0; padding: 8px 16px; font-size: 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .view { flex: 1; padding: 8px 16px calc(140px + env(safe-area-inset-bottom)); }
 
 .tabs {
