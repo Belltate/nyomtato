@@ -32,7 +32,68 @@ export async function buildPdf(
   const paper = PAPERS[job.paperId];
   const items = new Map(job.items.map((i) => [i.id, i]));
   const embedded = new Map<string, Embedded>();
-  const sources = new Map<LoadedPdf, PDFDocument | null>();
+
+  // Vector pages, embedded per source PDF in one embedPages call so that fonts/images shared
+  // between its pages are copied once (embedPages shares a single object copier).
+  const vectorPages = new Map<LoadedPdf, Map<number, PDFEmbeddedPage>>();
+
+  async function embedVectorPages(pdf: LoadedPdf, pageNumbers: number[]): Promise<void> {
+    const done = new Map<number, PDFEmbeddedPage>();
+    vectorPages.set(pdf, done);
+    let src: PDFDocument;
+    try {
+      src = await PDFDocument.load(pdf.bytes);
+    } catch {
+      return;
+    }
+    const numbers = pageNumbers.filter((n) => pdf.pages[n - 1].rotate % 360 === 0 && n <= src.getPageCount());
+    if (numbers.length === 0) return;
+    const srcPages = numbers.map((n) => {
+      const page = src.getPage(n - 1);
+      // pdf-lib refuses pages without a Contents entry (e.g. blank pages); give them an empty stream.
+      if (!page.node.Contents()) page.node.addContentStream(src.context.register(src.context.stream('')));
+      return page;
+    });
+    // Layout uses the CropBox (as pdf.js does), so embed exactly that area.
+    const boxes = srcPages.map((p) => {
+      const c = p.getCropBox();
+      return { left: c.x, bottom: c.y, right: c.x + c.width, top: c.y + c.height };
+    });
+    let group: PDFEmbeddedPage[] | null = null;
+    try {
+      group = await out.embedPages(srcPages, boxes);
+      for (const e of group) await e.embed();
+    } catch {
+      group = null;
+    }
+    if (group) {
+      numbers.forEach((n, i) => done.set(n, group![i]));
+      return;
+    }
+    // Something in the group failed: retry page by page so only the bad pages need the raster.
+    for (let i = 0; i < numbers.length; i++) {
+      try {
+        const e = await out.embedPage(srcPages[i], boxes[i]);
+        await e.embed();
+        done.set(numbers[i], e);
+      } catch {
+        // raster fallback
+      }
+    }
+  }
+
+  async function prepareVectors(): Promise<void> {
+    const wanted = new Map<LoadedPdf, Set<number>>();
+    for (const plan of plans) {
+      for (const placement of plan.placements) {
+        const s = items.get(placement.itemId)?.source;
+        if (s?.type !== 'pdfPage') continue;
+        if (!wanted.has(s.pdf)) wanted.set(s.pdf, new Set());
+        wanted.get(s.pdf)!.add(s.pageNumber);
+      }
+    }
+    for (const [pdf, numbers] of wanted) await embedVectorPages(pdf, [...numbers].sort((x, y) => x - y));
+  }
 
   async function embedItem(item: JobItem): Promise<Embedded> {
     const cached = embedded.get(item.id);
@@ -42,30 +103,7 @@ export async function buildPdf(
     if (s.type === 'image') {
       result = await embedBlob(out, s.blob);
     } else {
-      let src = sources.get(s.pdf);
-      if (src === undefined) {
-        try {
-          src = await PDFDocument.load(s.pdf.bytes);
-        } catch {
-          src = null;
-        }
-        sources.set(s.pdf, src);
-      }
-      if (src && s.pdf.pages[s.pageNumber - 1].rotate % 360 === 0) {
-        try {
-          const srcPage = src.getPage(s.pageNumber - 1);
-          // pdf-lib refuses pages without a Contents entry (e.g. blank pages); give them an empty stream.
-          if (!srcPage.node.Contents()) {
-            srcPage.node.addContentStream(src.context.register(src.context.stream('')));
-          }
-          const embeddedPage = await out.embedPage(srcPage);
-          // Embed now, so problems surface here (and fall back to the raster) instead of in save().
-          await embeddedPage.embed();
-          result = embeddedPage;
-        } catch {
-          result = null;
-        }
-      }
+      result = vectorPages.get(s.pdf)?.get(s.pageNumber) ?? null;
       if (!result) {
         const raster = rasters.get(item.id);
         if (!raster) throw new Error('Hiányzó kép a PDF készítéséhez.');
@@ -75,6 +113,8 @@ export async function buildPdf(
     embedded.set(item.id, result);
     return result;
   }
+
+  await prepareVectors();
 
   for (const plan of plans) {
     const page = out.addPage([mmToPt(paper.widthMm), mmToPt(paper.heightMm)]);
