@@ -36,9 +36,10 @@ export function buildSheet(job: PrintJob, plan: PagePlan, images: ReadonlyMap<st
 }
 
 let pageStyle: HTMLStyleElement | null = null;
+let printToken = 0;
 
 /** Fills the hidden #print-root so that a later window.print() prints exactly these sheets. */
-export function preparePrint(job: PrintJob, plans: PagePlan[], images: ReadonlyMap<string, ResolvedImage>): void {
+export function preparePrint(job: PrintJob, plans: PagePlan[], images: ReadonlyMap<string, ResolvedImage>): number {
   clearPrint();
   const root = document.getElementById('print-root');
   if (!root) throw new Error('Hiányzik a nyomtatási terület.');
@@ -53,9 +54,13 @@ export function preparePrint(job: PrintJob, plans: PagePlan[], images: ReadonlyM
   );
   pageStyle = h('style', {}, `@page { size: ${paper.widthMm}mm ${paper.heightMm}mm; margin: 0; }`);
   document.head.append(pageStyle);
+  printToken += 1;
+  return printToken;
 }
 
-export function clearPrint(): void {
+/** Clears the print area. With a token, only if it is still the current one (a newer preview owns it otherwise). */
+export function clearPrint(token?: number): void {
+  if (token !== undefined && token !== printToken) return;
   document.getElementById('print-root')?.replaceChildren();
   pageStyle?.remove();
   pageStyle = null;

@@ -18,4 +18,4 @@
 
 ## Frissítés
 
-Minden új `git push` után az oldal pár perc alatt frissül. A telefonokon az app a következő megnyitáskor tölti le az új verziót.
+Minden új `git push` után az oldal pár perc alatt frissül. A telefonokon az új verzió a háttérben letöltődik, de csak akkor jelenik meg, ha az appot teljesen bezárják, majd újra megnyitják (így a félkész munka nem vész el).

@@ -45,10 +45,15 @@ export function createPhotosView(): HTMLElement {
   }
 
   /** In the 3.5×4.5 ID-photo layout every photo fills all slots, so copies follow the slot count. */
+  let prevLayoutId: LayoutId = layoutId;
   function syncCopiesToLayout() {
-    if (layoutId !== 'id35x45') return;
-    const n = slotCount(paperId, layoutId, borderless);
-    for (const p of photos) p.copies = n;
+    if (layoutId === 'id35x45') {
+      const n = slotCount(paperId, layoutId, borderless);
+      for (const p of photos) p.copies = n;
+    } else if (prevLayoutId === 'id35x45') {
+      for (const p of photos) p.copies = 1;
+    }
+    prevLayoutId = layoutId;
   }
 
   function currentJob(): PrintJob {

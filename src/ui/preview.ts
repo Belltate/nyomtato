@@ -3,7 +3,7 @@ import { PRINT_DPI, planJob, type PrintJob, type ResolvedImage } from '../job';
 import { buildPdf } from '../output/pdfExport';
 import { buildSheet, clearPrint, preparePrint } from '../output/printDom';
 import { pdfFileName, sharePdf } from '../output/share';
-import { releaseImages, resolveImages } from '../resolve';
+import { CancelledError, releaseImages, resolveImages } from '../resolve';
 import { errorMessage, h, isStandalone, toast } from './dom';
 
 const CSS_PX_PER_MM = 96 / 25.4;
@@ -45,18 +45,26 @@ export async function openPreview(job: PrintJob): Promise<void> {
 
   let images: Map<string, ResolvedImage> | null = null;
   let closed = false;
+  let printToken: number | undefined;
   closeBtn.addEventListener('click', () => {
+    if (closed) return;
     closed = true;
-    clearPrint();
+    clearPrint(printToken);
     if (images) releaseImages(images);
     overlay.remove();
   });
 
   try {
-    images = await resolveImages(job, PRINT_DPI, (done, total) => {
-      status.textContent = `Lapok előkészítése… ${done}/${total}`;
-    });
+    images = await resolveImages(
+      job,
+      PRINT_DPI,
+      (done, total) => {
+        status.textContent = `Lapok előkészítése… ${done}/${total}`;
+      },
+      () => closed,
+    );
   } catch (e) {
+    if (closed || e instanceof CancelledError) return;
     toast(errorMessage(e), 'error');
     closeBtn.click();
     return;
@@ -68,7 +76,7 @@ export async function openPreview(job: PrintJob): Promise<void> {
 
   const ready = images;
   body.replaceChildren(...plans.map((plan) => scaledSheet(buildSheet(job, plan, ready), paper)));
-  preparePrint(job, plans, ready);
+  printToken = preparePrint(job, plans, ready);
   printBtn.disabled = false;
   shareBtn.disabled = false;
 

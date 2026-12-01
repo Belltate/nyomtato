@@ -8,7 +8,7 @@ export default defineConfig({
   optimizeDeps: { esbuildOptions: { target: 'es2022' } },
   plugins: [
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icons/apple-touch-icon.png'],
       manifest: {
         name: 'Wifi Nyomtató',

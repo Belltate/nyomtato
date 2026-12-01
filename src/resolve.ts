@@ -1,18 +1,36 @@
 import type { PrintJob, ResolvedImage } from './job';
 import { renderPdfPage } from './pdf/render';
 
+export class CancelledError extends Error {
+  constructor() {
+    super('Megszakítva.');
+    this.name = 'CancelledError';
+  }
+}
+
 /** Produces one image per job item: photos as they are, PDF pages rendered at `dpi`. */
 export async function resolveImages(
   job: PrintJob,
   dpi: number,
   onProgress?: (done: number, total: number) => void,
+  isCancelled?: () => boolean,
 ): Promise<Map<string, ResolvedImage>> {
   const map = new Map<string, ResolvedImage>();
   try {
     for (let i = 0; i < job.items.length; i++) {
       const item = job.items[i];
+      if (isCancelled?.()) throw new CancelledError();
       const s = item.source;
-      const blob = s.type === 'image' ? s.blob : await renderPdfPage(s.pdf, s.pageNumber, dpi);
+      let blob: Blob;
+      if (s.type === 'image') {
+        blob = s.blob;
+      } else {
+        try {
+          blob = await renderPdfPage(s.pdf, s.pageNumber, dpi);
+        } catch {
+          throw new Error(`A(z) ${s.pageNumber}. oldal előkészítése nem sikerült.`);
+        }
+      }
       map.set(item.id, { blob, url: URL.createObjectURL(blob) });
       onProgress?.(i + 1, job.items.length);
     }

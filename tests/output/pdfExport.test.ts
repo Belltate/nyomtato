@@ -85,3 +85,31 @@ describe('buildPdf', () => {
     await expect(buildPdf(job, planJob(job), new Map())).rejects.toThrow('Hiányzó kép');
   });
 });
+
+describe('buildPdf annotations', () => {
+  async function annotatedSource(subtype: string): Promise<LoadedPdf> {
+    const src = await PDFDocument.create();
+    const page = src.addPage([300, 400]);
+    const annot = src.context.register(src.context.obj({ Type: 'Annot', Subtype: subtype, Rect: [10, 10, 50, 30] }));
+    page.node.set(PDFName.of('Annots'), src.context.obj([annot]));
+    return { name: 'a.pdf', bytes: await src.save(), doc: null as never, pages: [{ widthPt: 300, heightPt: 400, rotate: 0 }] };
+  }
+
+  async function xobjectSubtypes(bytes: Uint8Array): Promise<string[]> {
+    const doc = await PDFDocument.load(bytes);
+    const xobjects = doc.getPage(0).node.Resources()!.lookup(PDFName.of('XObject'), PDFDict);
+    return xobjects.keys().map((k) => (xobjects.lookup(k, PDFStream).dict.get(PDFName.of('Subtype')) as PDFName).asString());
+  }
+
+  it('uses the raster for a page with a widget annotation', async () => {
+    const job = pdfJob(await annotatedSource('Widget'), [1]);
+    const rasters = new Map([['p1', { blob: solidPng(3, 4, [0, 0, 255]) }]]);
+    expect(await xobjectSubtypes(await buildPdf(job, planJob(job), rasters))).toEqual(['/Image']);
+  });
+
+  it('still embeds a page with only a Link annotation as a vector', async () => {
+    const job = pdfJob(await annotatedSource('Link'), [1]);
+    const rasters = new Map([['p1', { blob: solidPng(3, 4, [0, 0, 255]) }]]);
+    expect(await xobjectSubtypes(await buildPdf(job, planJob(job), rasters))).toEqual(['/Form']);
+  });
+});

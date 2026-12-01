@@ -63,6 +63,7 @@ export function createScanView(): HTMLElement {
     cameraBtn.disabled = busy;
     galleryBtn.disabled = busy;
     filterSelect.disabled = busy;
+    list.inert = busy;
     renderAction();
   }
 
@@ -124,6 +125,7 @@ export function createScanView(): HTMLElement {
   }
 
   async function editCorners(page: ScanPage) {
+    if (busy) return;
     const quad = await openCornerEditor(page.original, page.quad);
     if (!quad) return;
     setBusy('Lap kiegyenesítése…');

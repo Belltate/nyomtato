@@ -49,7 +49,7 @@ html, body {
 button {
   font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--border); border-radius: 10px;
-  padding: 10px 14px; min-height: 44px; cursor: pointer;
+  padding: 10px 14px; min-height: 44px; cursor: pointer; touch-action: manipulation;
 }
 button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-text); font-weight: 600; }
@@ -111,7 +111,9 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; 
 .editor-stage { position: relative; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
 .editor-stage > img, .editor-stage > canvas.base { display: block; width: 100%; height: auto; }
 .editor-stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.crop-stage { overflow: hidden; }
+.crop-stage { overflow: visible; }
+.crop-clip { position: relative; overflow: hidden; }
+.crop-clip > canvas.base { display: block; width: 100%; height: auto; }
 .crop-box { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5); pointer-events: none; }
 .handle { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; border: 3px solid var(--primary); background: rgba(255, 255, 255, 0.35); touch-action: none; }
 .magnifier { position: fixed; top: calc(env(safe-area-inset-top) + 64px); right: 16px; z-index: 150; display: none; width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--primary); pointer-events: none; }

@@ -1,5 +1,5 @@
 import {
-  PDFDocument, PDFImage, clip, degrees, endPath, popGraphicsState, pushGraphicsState, rectangle,
+  PDFDict, PDFDocument, PDFImage, PDFName, PDFPage, clip, degrees, endPath, popGraphicsState, pushGraphicsState, rectangle,
   type PDFEmbeddedPage,
 } from 'pdf-lib';
 import { computeDrawBox, toPdfDraw } from '../core/drawBox';
@@ -9,6 +9,18 @@ import { itemSize, type JobItem, type PrintJob } from '../job';
 import type { LoadedPdf } from '../pdf/render';
 
 type Embedded = PDFImage | PDFEmbeddedPage;
+
+/** True when the page has annotations (e.g. filled form fields) that embedPage would drop; links and popups do not render. */
+function hasRenderedAnnotations(page: PDFPage): boolean {
+  const annots = page.node.Annots();
+  if (!annots) return false;
+  for (let i = 0; i < annots.size(); i++) {
+    const annot = annots.lookupMaybe(i, PDFDict);
+    const subtype = annot?.lookup(PDFName.of('Subtype'));
+    if (subtype !== PDFName.of('Link') && subtype !== PDFName.of('Popup')) return true;
+  }
+  return false;
+}
 
 async function embedBlob(out: PDFDocument, blob: Blob): Promise<PDFImage> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -46,7 +58,9 @@ export async function buildPdf(
     } catch {
       return;
     }
-    const numbers = pageNumbers.filter((n) => pdf.pages[n - 1].rotate % 360 === 0 && n <= src.getPageCount());
+    const numbers = pageNumbers.filter(
+      (n) => pdf.pages[n - 1].rotate % 360 === 0 && n <= src.getPageCount() && !hasRenderedAnnotations(src.getPage(n - 1)),
+    );
     if (numbers.length === 0) return;
     const srcPages = numbers.map((n) => {
       const page = src.getPage(n - 1);

@@ -16,7 +16,7 @@ export function openCropEditor(image: LoadedImage): Promise<LoadedImage | null> 
     const canvas = h('canvas', { class: 'base' });
     const box = h('div', { class: 'crop-box' });
     const handles = [0, 1, 2, 3].map(() => h('div', { class: 'handle' }));
-    const stage = h('div', { class: 'editor-stage crop-stage' }, canvas, box, ...handles);
+    const stage = h('div', { class: 'editor-stage crop-stage' }, h('div', { class: 'crop-clip' }, canvas, box), ...handles);
     const doneBtn = h('button', { class: 'primary' }, 'Kész');
     const overlay = h(
       'div',
