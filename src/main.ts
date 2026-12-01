@@ -1,4 +1,5 @@
 import './styles.css';
+import { registerSW } from 'virtual:pwa-register';
 import { h } from './ui/dom';
 import { createPdfView } from './ui/pdfView';
 import { createPhotosView } from './ui/photosView';
@@ -37,3 +38,5 @@ for (const tab of TABS) {
 
 app.append(h('header', { class: 'topbar' }, h('h1', {}, 'Nyomtató')), main, nav);
 show('photos');
+
+registerSW({ immediate: true });
