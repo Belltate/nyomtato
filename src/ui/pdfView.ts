@@ -21,7 +21,7 @@ export function createPdfView(): HTMLElement {
   const empty = h('div', { class: 'empty' }, 'Nyisd meg a nyomtatandó PDF-et. Az oldalakat utána egyenként is kiválaszthatod.');
   const info = h('div', { class: 'card stack' });
   const grid = h('div', { class: 'page-grid' });
-  const rangeInput = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'pl. 1-3, 5' });
+  const rangeInput = h('input', { type: 'text', placeholder: 'pl. 1-3, 5' });
   const rangeError = h('p', { class: 'muted error-text' });
   const previewBtn = h('button', { class: 'primary', disabled: true }, 'Előnézet és nyomtatás');
   const root = h('section', { class: 'stack' }, openBtn, empty, info, grid, h('div', { class: 'bottom-action' }, previewBtn));
@@ -153,6 +153,9 @@ export function createPdfView(): HTMLElement {
     const result = parsePageRange(rangeInput.value, pdf.pages.length);
     if (!result.ok) {
       rangeError.textContent = result.error;
+      // The old selection no longer matches the field text, so block printing until the range is fixed.
+      previewBtn.disabled = true;
+      previewBtn.textContent = 'Javítsd az oldaltartományt';
       return;
     }
     selected = new Set(result.pages);
