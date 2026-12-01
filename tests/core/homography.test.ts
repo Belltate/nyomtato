@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyHomography, computeHomography, defaultQuad, fullQuad, isLandscapeQuad, type Quad,
+  applyHomography, computeHomography, defaultQuad, fullQuad, isConvexQuad, isLandscapeQuad, type Quad,
 } from '../../src/core/homography';
 
 const unit: Quad = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
@@ -26,6 +26,36 @@ describe('computeHomography', () => {
   it('throws for a degenerate quad', () => {
     const line: Quad = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }];
     expect(() => computeHomography(line, unit)).toThrow('Degenerate quad');
+  });
+
+  it('throws for exactly collinear pixel-scale corners', () => {
+    const line: Quad = [{ x: 0, y: 0 }, { x: 1000, y: 0 }, { x: 2000, y: 0 }, { x: 3000, y: 0 }];
+    const target: Quad = [{ x: 0, y: 0 }, { x: 3000, y: 0 }, { x: 3000, y: 2000 }, { x: 0, y: 2000 }];
+    expect(() => computeHomography(line, target)).toThrow('Degenerate quad');
+  });
+});
+
+describe('isConvexQuad', () => {
+  it('accepts full-image and perspective quads', () => {
+    expect(isConvexQuad(fullQuad(100, 50))).toBe(true);
+    expect(isConvexQuad([{ x: 10, y: 5 }, { x: 90, y: 15 }, { x: 80, y: 120 }, { x: 5, y: 100 }])).toBe(true);
+  });
+
+  it('rejects a self-intersecting bow-tie', () => {
+    expect(isConvexQuad([{ x: 0, y: 0 }, { x: 100, y: 50 }, { x: 100, y: 0 }, { x: 0, y: 50 }])).toBe(false);
+  });
+
+  it('rejects a concave quad with one corner pulled inside', () => {
+    expect(isConvexQuad([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 40, y: 25 }, { x: 0, y: 50 }])).toBe(false);
+  });
+
+  it('rejects three collinear corners', () => {
+    expect(isConvexQuad([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 0, y: 1 }])).toBe(false);
+  });
+
+  it('rejects four corners at the same point', () => {
+    const p = { x: 5, y: 5 };
+    expect(isConvexQuad([{ ...p }, { ...p }, { ...p }, { ...p }])).toBe(false);
   });
 });
 

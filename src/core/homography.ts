@@ -12,12 +12,14 @@ export type Homography = number[];
 function solve(A: number[][], b: number[]): number[] {
   const n = b.length;
   const M = A.map((row, i) => [...row, b[i]]);
+  // Relative tolerance: matrix entries scale with pixel coordinates (u*x can be ~1e6).
+  const scale = Math.max(...M.flat().map(Math.abs));
   for (let col = 0; col < n; col++) {
     let pivot = col;
     for (let r = col + 1; r < n; r++) {
       if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
     }
-    if (Math.abs(M[pivot][col]) < 1e-12) throw new Error('Degenerate quad');
+    if (scale === 0 || Math.abs(M[pivot][col]) < 1e-10 * scale) throw new Error('Degenerate quad');
     [M[col], M[pivot]] = [M[pivot], M[col]];
     for (let r = 0; r < n; r++) {
       if (r === col) continue;
@@ -68,4 +70,33 @@ export function isLandscapeQuad(q: Quad): boolean {
   const width = (dist(q[0], q[1]) + dist(q[3], q[2])) / 2;
   const height = (dist(q[0], q[3]) + dist(q[1], q[2])) / 2;
   return width > height;
+}
+
+/**
+ * True only for a simple convex quad: all four turns have the same sign
+ * (no bow-tie, no reflex corner, no three collinear corners) and a non-trivial area.
+ */
+export function isConvexQuad(q: Quad): boolean {
+  const zs: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = q[i];
+    const b = q[(i + 1) % 4];
+    const c = q[(i + 2) % 4];
+    zs.push((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x));
+  }
+  const allPositive = zs.every((z) => z > 0);
+  const allNegative = zs.every((z) => z < 0);
+  if (!allPositive && !allNegative) return false;
+
+  let shoelace = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i];
+    const b = q[(i + 1) % 4];
+    shoelace += a.x * b.y - b.x * a.y;
+  }
+  const area = Math.abs(shoelace) / 2;
+  const xs = q.map((p) => p.x);
+  const ys = q.map((p) => p.y);
+  const bbox = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+  return area > 1e-6 * (bbox || 1);
 }

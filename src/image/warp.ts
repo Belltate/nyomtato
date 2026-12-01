@@ -1,8 +1,11 @@
-import { computeHomography, type Quad } from '../core/homography';
+import { computeHomography, isConvexQuad, type Quad } from '../core/homography';
 import type { PixelImage } from './pixels';
 
 /** Straightens the quad area of `src` into an outW × outH image (bilinear sampling). */
 export function warpPerspective(src: PixelImage, quad: Quad, outW: number, outH: number): PixelImage {
+  if (!isConvexQuad(quad)) {
+    throw new Error('A sarkok nem alkotnak érvényes négyszöget. Igazítsd őket a lap négy sarkára.');
+  }
   const H = computeHomography(
     [{ x: 0, y: 0 }, { x: outW - 1, y: 0 }, { x: outW - 1, y: outH - 1 }, { x: 0, y: outH - 1 }],
     quad,

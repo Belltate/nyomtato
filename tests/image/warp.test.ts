@@ -24,4 +24,14 @@ describe('warpPerspective', () => {
     expect(out.height).toBe(2);
     expect([...out.data].every((v) => v === 255)).toBe(true);
   });
+
+  it('rejects a self-intersecting (bow-tie) quad with a Hungarian message', () => {
+    const src = image(4, 4, () => [0, 0, 0, 255]);
+    const bowTie = [{ x: 0, y: 0 }, { x: 3, y: 3 }, { x: 3, y: 0 }, { x: 0, y: 3 }] as [
+      { x: number; y: number }, { x: number; y: number }, { x: number; y: number }, { x: number; y: number },
+    ];
+    expect(() => warpPerspective(src, bowTie, 2, 2)).toThrow(
+      'A sarkok nem alkotnak érvényes négyszöget. Igazítsd őket a lap négy sarkára.',
+    );
+  });
 });
